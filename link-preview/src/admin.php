@@ -53,6 +53,7 @@ function admin_dialog(array $args): void
             <p class="ylp-copy-status ylp-visually-hidden" role="status"></p>
             <article class="ylp-card" aria-label="Preview card">
                 <img alt="" hidden>
+                <p class="ylp-image-status" role="status" hidden></p>
                 <div class="ylp-domain"></div>
                 <strong class="ylp-title"></strong>
                 <p class="ylp-description" hidden></p>
@@ -127,10 +128,12 @@ function admin_request(string $action): void
         } elseif ($mode === 'image') {
             image_reply(request_text('image_url'));
         } else {
+            $draft = saved_card($keyword, $link);
             json_reply([
                 'shortUrl' => yourls_link($keyword),
                 'domain' => parse_url($link['url'], PHP_URL_HOST) ?: '',
-                'draft' => saved_card($keyword, $link),
+                'draft' => $draft,
+                'cardVersion' => card_version($draft),
                 'version' => $version,
                 'saveNonce' => yourls_create_nonce('ylp_save:' . $keyword),
             ]);
@@ -146,31 +149,42 @@ function save_request(string $keyword, array $link): void
     $enabled = request_text('enabled') === '1';
     $hasDraft = request_text('hasDraft') === '1';
     $existing = saved_card($keyword, $link);
+    $version = request_text('cardVersion');
+    if (!hash_equals(card_version($existing), $version)) {
+        json_reply(['error' => 'This preview has changed. Close and reopen the preview.'], 409);
+        return;
+    }
+
     $fields = [];
     foreach (['title' => 160, 'description' => 500, 'image_url' => 2048] as $name => $limit) {
         $value = $hasDraft ? request_text($name) : ($existing[$name] ?? '');
         $value = trim($value);
-        if (strlen($value) > $limit * 4 || !mb_check_encoding($value, 'UTF-8')
-            || mb_strlen($value) > $limit || strpos($value, "\0") !== false) {
+        if (
+            strlen($value) > $limit * 4
+            || !mb_check_encoding($value, 'UTF-8')
+            || mb_strlen($value) > $limit
+            || strpos($value, "\0") !== false
+        ) {
             json_reply(['error' => 'One or more fields are too long or contain invalid characters.'], 422);
             return;
         }
         $fields[$name] = $value;
     }
     $imageParts = strlen($fields['image_url']) <= 2048 ? web_url($fields['image_url'], true) : null;
-    if ($enabled && ($fields['title'] === '' || $fields['description'] === '' || !$imageParts
-        || ($imageParts['port'] ?? 443) !== 443 || !pinned_address($imageParts))) {
+    if ($enabled && ($fields['title'] === '' || $fields['description'] === '' || !$imageParts)) {
         json_reply(['error' => 'Enter a title, a description and a public HTTPS image URL.'], 422);
+        return;
+    }
+    if ($enabled && !preview_image($fields['image_url'])) {
+        json_reply(['error' => 'The image could not be loaded. Use a publicly accessible image URL.'], 422);
         return;
     }
     if (!$imageParts) {
         $fields['image_url'] = $existing['image_url'] ?? '';
     }
-    if ($existing || $enabled || $hasDraft) {
-        store_card($keyword, $link, $enabled, $fields);
-    }
-    if (link_record($keyword) !== $link) {
-        json_reply(['error' => 'The short link has changed. Close and reopen the preview.'], 409);
+    $fieldsToSave = $existing || $enabled || $hasDraft ? $fields : null;
+    if (!store_card($keyword, $link, $version, $enabled, $fieldsToSave)) {
+        json_reply(['error' => 'The short link or preview has changed. Close and reopen the preview.'], 409);
         return;
     }
     json_reply(['saved' => true]);
@@ -178,14 +192,12 @@ function save_request(string $keyword, array $link): void
 
 function image_reply(string $url): void
 {
-    $image = fetch_resource($url, true);
-    $info = $image ? @getimagesizefromstring($image['body']) : false;
-    if (!$info || !in_array($info['mime'], ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)
-        || $info[0] > 5000 || $info[1] > 5000) {
+    $image = preview_image($url);
+    if (!$image) {
         json_reply(['error' => 'Image unavailable.'], 404);
         return;
     }
-    header('Content-Type: ' . $info['mime']);
+    header('Content-Type: ' . $image['type']);
     header('X-Content-Type-Options: nosniff');
     echo $image['body'];
 }

@@ -12,7 +12,7 @@ Requires YOURLS 1.10.6, an authenticated admin area and PHP 8.2+ with cURL, DOM 
 ## Usage
 
 1. Select **Preview** (the eye icon) in the link’s **Actions** column.
-2. Select **Override public preview** and enter a title, description and public HTTPS image URL. The card updates as you type.
+2. Select **Override public preview** and enter a title, description and public HTTPS image URL. The card updates as you type. Saving an enabled card requires a reachable JPEG, PNG, GIF or WebP image.
 3. Select **Save** to publish the card. Use **Copy link** to copy the short URL.
 
 Clear the checkbox and save to restore the destination’s preview and keep your draft. Changing the destination also disables the custom card.
@@ -32,6 +32,6 @@ To erase drafts and overrides, back up the database and drop only the plugin tab
 
 ## Development
 
-Run `php tests/smoke.php`. See the [manual test checklist](tests/acceptance.md) for platform tests.
+Run `php tests/smoke.php`. Use `php tests/integration.php /path/to/yourls` on a test instance with the plugin active to check how concurrent edits are handled. See the [manual test checklist](tests/acceptance.md) for platform tests.
 
 Licensed under the [MIT License](LICENSE).

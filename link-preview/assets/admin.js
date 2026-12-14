@@ -16,6 +16,7 @@
     const title = dialog.querySelector('.ylp-title');
     const description = dialog.querySelector('.ylp-description');
     const image = dialog.querySelector('img');
+    const imageStatus = dialog.querySelector('.ylp-image-status');
     const fieldNames = ['title', 'description', 'image_url'];
     let active;
 
@@ -99,6 +100,7 @@
         session.blobUrl = '';
         image.hidden = true;
         image.removeAttribute('src');
+        imageStatus.hidden = true;
     }
 
     function closeSession() {
@@ -125,7 +127,12 @@
         if (!url) return;
         session.imageTimer = setTimeout(async () => {
             const blob = await fetchImage(session, url).catch(() => null);
-            if (!blob || !current(session) || revision !== session.imageRevision) return;
+            if (!current(session) || revision !== session.imageRevision) return;
+            if (!blob) {
+                imageStatus.textContent = 'Could not load the preview image.';
+                imageStatus.hidden = false;
+                return;
+            }
             session.blobUrl = URL.createObjectURL(blob);
             image.src = session.blobUrl;
             image.hidden = false;
@@ -198,6 +205,7 @@
             session.domain = payload.domain;
             session.params.version = payload.version;
             session.saveNonce = payload.saveNonce;
+            session.cardVersion = payload.cardVersion;
             shortLink.textContent = payload.shortUrl;
             copyLink.disabled = !payload.shortUrl;
             fillDraft(session, payload.draft);
@@ -243,6 +251,7 @@
                 ...draft,
                 action: 'ylp_save',
                 nonce: session.saveNonce,
+                cardVersion: session.cardVersion,
                 enabled: enabled ? '1' : '0',
                 hasDraft: session.hasDraft ? '1' : '0',
             });

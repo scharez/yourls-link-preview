@@ -151,6 +151,21 @@ function fetch_resource(string $url, bool $image = false): ?array
     return null;
 }
 
+function preview_image(string $url): ?array
+{
+    $image = fetch_resource($url, true);
+    $info = $image ? @getimagesizefromstring($image['body']) : false;
+    if (
+        !$info
+        || !in_array($info['mime'], ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)
+        || $info[0] > 5000
+        || $info[1] > 5000
+    ) {
+        return null;
+    }
+    return ['body' => $image['body'], 'type' => $info['mime']];
+}
+
 function original_card(string $url): ?array
 {
     $page = fetch_resource($url);

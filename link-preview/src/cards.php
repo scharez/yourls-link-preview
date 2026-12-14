@@ -2,6 +2,8 @@
 
 namespace YourlsLinkPreview;
 
+use YOURLS\Database\YDB;
+
 function cards_table(): string
 {
     return '`' . str_replace('`', '``', YOURLS_DB_PREFIX . 'ylp_cards') . '`';
@@ -38,10 +40,11 @@ function link_record(string $keyword): ?array
     ) ?: null;
 }
 
-function saved_card(string $keyword, array $link): ?array
+function saved_card(string $keyword, array $link, ?YDB $db = null): ?array
 {
     $cards = cards_table();
-    $row = yourls_get_db('read-ylp-card')->fetchOne(
+    $db ??= yourls_get_db('read-ylp-card');
+    $row = $db->fetchOne(
         "SELECT enabled, title, description, image_url, target_hash FROM $cards
          WHERE keyword = :keyword AND link_created = :created",
         ['keyword' => $keyword, 'created' => $link['timestamp']]
@@ -50,30 +53,52 @@ function saved_card(string $keyword, array $link): ?array
         return null;
     }
 
-    $row['enabled'] = (bool)$row['enabled'] && $row['target_hash'] === hash('sha256', $link['url']);
+    $row['enabled'] = (bool) $row['enabled'] && $row['target_hash'] === hash('sha256', $link['url']);
     unset($row['target_hash']);
     return $row;
 }
 
-function store_card(string $keyword, array $link, bool $enabled, array $fields): void
+function card_version(?array $card): string
+{
+    return hash('sha256', serialize($card));
+}
+
+function store_card(string $keyword, array $link, string $version, bool $enabled, ?array $fields): bool
 {
     $cards = cards_table();
     $links = links_table();
-    $fields += [
-        'keyword' => $keyword,
-        'enabled' => (int)$enabled,
-        'hash' => hash('sha256', $link['url']),
-        'created' => $link['timestamp'],
-    ];
-    yourls_get_db('write-ylp-card')->perform(
-        "INSERT INTO $cards (keyword, enabled, title, description, image_url, target_hash, link_created)
-         SELECT keyword, :enabled, :title, :description, :image_url, :hash, timestamp FROM $links
-         WHERE keyword = :keyword AND timestamp = :created AND BINARY url = :url
-         ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), title = VALUES(title),
-           description = VALUES(description), image_url = VALUES(image_url),
-           target_hash = VALUES(target_hash), link_created = VALUES(link_created)",
-        $fields + ['url' => $link['url']]
-    );
+    $db = yourls_get_db('write-ylp-card');
+    $db->beginTransaction();
+    try {
+        $lockedLink = $db->fetchOne(
+            "SELECT url, timestamp FROM $links WHERE keyword = :keyword FOR UPDATE",
+            ['keyword' => $keyword]
+        );
+        if ($lockedLink !== $link || !hash_equals(card_version(saved_card($keyword, $link, $db)), $version)) {
+            return false;
+        }
+        if ($fields !== null) {
+            $db->perform(
+                "INSERT INTO $cards (keyword, enabled, title, description, image_url, target_hash, link_created)
+                 VALUES (:keyword, :enabled, :title, :description, :image_url, :hash, :created)
+                 ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), title = VALUES(title),
+                   description = VALUES(description), image_url = VALUES(image_url),
+                   target_hash = VALUES(target_hash), link_created = VALUES(link_created)",
+                $fields + [
+                    'keyword' => $keyword,
+                    'enabled' => (int) $enabled,
+                    'hash' => hash('sha256', $link['url']),
+                    'created' => $link['timestamp'],
+                ]
+            );
+        }
+        $db->commit();
+        return true;
+    } finally {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+    }
 }
 
 function edit_card(array $result, string $url, string $keyword, string $newKeyword): array

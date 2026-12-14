@@ -4,7 +4,7 @@ require __DIR__ . '/../link-preview/src/cards.php';
 require __DIR__ . '/../link-preview/src/fetch.php';
 require __DIR__ . '/../link-preview/src/redirect.php';
 
-use function YourlsLinkPreview\{absolute_url, is_preview_request, preview_html, public_ip, web_url};
+use function YourlsLinkPreview\{absolute_url, card_version, is_preview_request, preview_html, public_ip, web_url};
 
 function expect(bool $condition, string $message): void
 {
@@ -32,6 +32,11 @@ foreach (['//example.org/a', 'http://example.org/', 'https://user@example.org/',
 }
 expect(absolute_url('https://example.org/path/page', 'image.png') === 'https://example.org/path/image.png', 'Relative image URL.');
 expect(absolute_url('https://example.org/path/page', '//cdn.example.org/image.png') === 'https://cdn.example.org/image.png', 'Network-path image URL.');
+
+$draft = ['enabled' => false, 'title' => 'Draft'];
+expect(card_version(null) !== card_version($draft), 'Creating a draft must change its version.');
+expect(card_version($draft) !== card_version(array_replace($draft, ['title' => 'Edited'])), 'Editing a draft must change its version.');
+expect(card_version($draft) !== card_version(array_replace($draft, ['enabled' => true])), 'Toggling a draft must change its version.');
 
 $html = preview_html('https://sho.rt/google', 'https://example.org/?x=1&y=2', [
     'title' => 'A < B',

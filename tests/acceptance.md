@@ -11,6 +11,8 @@ Use YOURLS 1.10.6 with detailed logging enabled. Check the click count and detai
 | Open `/google` with a browser using an uncached GET | Core redirect to the original review URL with its full query, one click and one detail entry |
 | Toggle, edit, save, reopen and cancel the dialog | One card throughout, persisted draft on reopen, canceled edits discarded and no YOURLS clicks |
 | Type before a delayed metadata request finishes | The late response preserves entered values |
+| Open the same preview in two admin sessions and save different edits | The second session asks you to reopen the preview and preserves the first save |
+| Enter an HTTPS URL for a page with no image | Image feedback appears and saving an enabled override is rejected |
 | Disable the override, rename the keyword inline, then reopen | Original card is shown and the saved draft follows the new keyword |
 | Change the long URL and then change it back | Override stays off until explicitly saved again |
 | Delete a link and recreate it with the same keyword | No old card or draft |

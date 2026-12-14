@@ -4,7 +4,7 @@ namespace YourlsLinkPreview;
 
 function is_preview_request(string $agent): bool
 {
-    return (bool)preg_match('/(?<![\w-])(?:WhatsApp|facebookexternalhit|Facebot|Discordbot|Twitterbot)(?![\w-])/i', $agent);
+    return (bool) preg_match('/(?<![\w-])(?:WhatsApp|facebookexternalhit|Facebot|Discordbot|Twitterbot)(?![\w-])/i', $agent);
 }
 
 function preview_html(string $shortUrl, string $target, array $card): string
@@ -42,8 +42,11 @@ HTML;
 
 function preview_redirect(array $args): void
 {
-    if (headers_sent() || !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
-        || !is_preview_request($_SERVER['HTTP_USER_AGENT'] ?? '')) {
+    if (
+        headers_sent()
+        || !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
+        || !is_preview_request($_SERVER['HTTP_USER_AGENT'] ?? '')
+    ) {
         return;
     }
 
