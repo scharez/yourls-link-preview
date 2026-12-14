@@ -1,9 +1,11 @@
 <?php
 /*
 Plugin Name: YOURLS Link Preview
+Plugin URI: https://github.com/scharez/yourls-link-preview
 Description: Customize the social card of individual short links.
 Version: 1.0.0
 Author: scharez
+Author URI: https://github.com/scharez
 */
 
 namespace YourlsLinkPreview;
