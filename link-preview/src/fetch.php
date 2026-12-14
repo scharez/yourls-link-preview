@@ -105,7 +105,7 @@ function fetch_resource(string $url, bool $image = false): ?array
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_TIMEOUT_MS => $remaining,
             CURLOPT_CONNECTTIMEOUT_MS => min(1800, $remaining),
-            CURLOPT_USERAGENT => 'YOURLS-Link-Preview/0.1',
+            CURLOPT_USERAGENT => 'YOURLS-Link-Preview/1.0.0',
             CURLOPT_ENCODING => '',
             CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$location): int {
                 if (stripos($line, 'HTTP/') === 0) {

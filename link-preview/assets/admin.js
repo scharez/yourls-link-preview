@@ -12,9 +12,14 @@
     const shortLink = dialog.querySelector('.ylp-short');
     const copyLink = dialog.querySelector('.ylp-copy');
     const copyStatus = dialog.querySelector('.ylp-copy-status');
+    const loadingStatus = dialog.querySelector('.ylp-loading');
+    const details = dialog.querySelector('.ylp-details');
     const domain = dialog.querySelector('.ylp-domain');
     const title = dialog.querySelector('.ylp-title');
     const description = dialog.querySelector('.ylp-description');
+    const descriptionField = form.elements.description;
+    const descriptionLength = dialog.querySelector('#ylp-description-length');
+    const media = dialog.querySelector('.ylp-media');
     const image = dialog.querySelector('img');
     const imageStatus = dialog.querySelector('.ylp-image-status');
     const fieldNames = ['title', 'description', 'image_url'];
@@ -101,6 +106,7 @@
         image.hidden = true;
         image.removeAttribute('src');
         imageStatus.hidden = true;
+        media.hidden = true;
     }
 
     function closeSession() {
@@ -125,14 +131,17 @@
         const revision = ++session.imageRevision;
         clearImage(session);
         if (!url) return;
+        media.hidden = false;
+        imageStatus.textContent = 'Loading image…';
+        imageStatus.hidden = false;
         session.imageTimer = setTimeout(async () => {
             const blob = await fetchImage(session, url).catch(() => null);
             if (!current(session) || revision !== session.imageRevision) return;
             if (!blob) {
                 imageStatus.textContent = 'Could not load the preview image.';
-                imageStatus.hidden = false;
                 return;
             }
+            imageStatus.hidden = true;
             session.blobUrl = URL.createObjectURL(blob);
             image.src = session.blobUrl;
             image.hidden = false;
@@ -142,14 +151,17 @@
     function render(session) {
         const enabled = toggle.checked;
         const card = enabled ? readDraft() : session.original;
+        const loading = !enabled && session.originalPending;
         fields.hidden = !enabled;
+        details.hidden = loading;
+        loadingStatus.textContent = loading ? 'Loading preview…' : '';
         domain.textContent = card?.domain || session.domain || '';
         title.textContent = card?.title || (enabled
             ? 'Your preview title'
-            : session.originalPending ? 'Loading original preview…'
-                : card ? 'Original preview' : 'No preview metadata available');
+            : card ? 'Original preview' : 'No preview metadata available');
         description.textContent = card?.description || '';
         description.hidden = !description.textContent;
+        descriptionLength.textContent = `${descriptionField.value.length}/${descriptionField.maxLength}`;
         showImage(session, card?.image_url?.trim() || '');
     }
 
@@ -191,6 +203,7 @@
         };
         active = session;
         form.reset();
+        dialog.querySelector('.ylp-content').scrollTop = 0;
         toggle.disabled = save.disabled = copyLink.disabled = true;
         status.textContent = copyStatus.textContent = '';
         copyLink.value = 'Copy link';

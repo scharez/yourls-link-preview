@@ -2,7 +2,7 @@
 /*
 Plugin Name: YOURLS Link Preview
 Description: Customize the social card of individual short links.
-Version: 0.1.0
+Version: 1.0.0
 Author: scharez
 */
 

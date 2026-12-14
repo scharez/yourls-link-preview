@@ -45,32 +45,51 @@ function admin_dialog(array $args): void
     <script defer src="<?= $assets ?>/admin.js?v=<?= $scriptVersion ?>"></script>
     <dialog id="ylp-dialog" aria-labelledby="ylp-heading" lang="en">
         <form novalidate>
-            <header class="ylp-header">
-                <h2 id="ylp-heading" tabindex="-1" autofocus>Link preview</h2>
-                <input type="button" class="button ylp-copy" value="Copy link" aria-label="Copy short link" disabled>
+            <header>
+                <div class="ylp-header">
+                    <h2 id="ylp-heading" tabindex="-1" autofocus>Link preview</h2>
+                    <input type="button" class="button ylp-copy" value="Copy link" aria-label="Copy short link" disabled>
+                </div>
+                <p class="ylp-short"></p>
+                <p class="ylp-copy-status ylp-visually-hidden" role="status"></p>
             </header>
-            <p class="ylp-short"></p>
-            <p class="ylp-copy-status ylp-visually-hidden" role="status"></p>
-            <article class="ylp-card" aria-label="Preview card">
-                <img alt="" hidden>
-                <p class="ylp-image-status" role="status" hidden></p>
-                <div class="ylp-domain"></div>
-                <strong class="ylp-title"></strong>
-                <p class="ylp-description" hidden></p>
-            </article>
-            <label class="ylp-toggle">
-                <input type="checkbox" name="enabled" disabled>
-                Override public preview
-            </label>
-            <fieldset class="ylp-fields" hidden>
-                <label>Title<input class="text" name="title" type="text" maxlength="160"></label>
-                <label>Description<textarea name="description" rows="3" maxlength="500"></textarea></label>
-                <label>Image URL<input class="text" name="image_url" type="url" maxlength="2048" placeholder="https://"></label>
-            </fieldset>
-            <p class="ylp-status" role="status"></p>
+            <div class="ylp-content">
+                <article class="ylp-card" aria-label="Preview card">
+                    <p class="ylp-loading" role="status"></p>
+                    <div class="ylp-details">
+                        <div class="ylp-media" hidden>
+                            <img alt="" hidden>
+                            <p class="ylp-image-status" role="status" hidden></p>
+                        </div>
+                        <div>
+                            <div class="ylp-domain"></div>
+                            <strong class="ylp-title"></strong>
+                            <p class="ylp-description" hidden></p>
+                        </div>
+                    </div>
+                </article>
+                <label class="ylp-toggle">
+                    <input type="checkbox" name="enabled" disabled>
+                    Override public preview
+                </label>
+                <fieldset class="ylp-fields" hidden>
+                    <label>Title<input class="text" name="title" type="text" maxlength="160"></label>
+                    <label>
+                        <span class="ylp-field-heading">
+                            <span>Description</span>
+                            <small id="ylp-description-length"></small>
+                        </span>
+                        <textarea name="description" rows="5" maxlength="500" aria-describedby="ylp-description-length"></textarea>
+                    </label>
+                    <label>Image URL<input class="text" name="image_url" type="url" maxlength="2048" placeholder="https://"></label>
+                </fieldset>
+            </div>
             <footer class="ylp-footer">
-                <input type="button" class="button ylp-cancel" value="Cancel">
-                <input type="submit" class="button ylp-save" value="Save" disabled>
+                <p class="ylp-status" role="status"></p>
+                <div class="ylp-footer-actions">
+                    <input type="button" class="button ylp-cancel" value="Cancel">
+                    <input type="submit" class="button ylp-save" value="Save" disabled>
+                </div>
             </footer>
         </form>
     </dialog>
